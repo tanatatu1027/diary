@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#ff8a5b" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1e1a17" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="日記">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>カレンダー日記</title>
+<style>
+:root{--bg:#fffaf3;--card:#fff;--ink:#3a3028;--sub:#6f6458;--main:#ff8a5b;--dark:#e5603a;--line:#f0e6d8;--p:#d23a40;--c:#2f6fb0;--btn:#c84a22}
+@media(prefers-color-scheme:dark){:root{--bg:#1e1a17;--card:#2a2521;--ink:#f3ebe2;--sub:#b8ac9e;--line:#3d3630;--p:#ff7b80;--c:#78b0ea;--dark:#ff9d78;--btn:#d4552b}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Hiragino Sans","Yu Gothic",sans-serif;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);touch-action:manipulation}
+body.open{overflow:hidden}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 8px 8px}
+header h1{font-size:20px;margin:0}
+header button{background:none;border:0;font-size:28px;color:var(--dark);width:48px;height:44px;cursor:pointer}
+.sub-row{display:flex;justify-content:flex-end;padding:0 16px 4px}
+.today-btn{background:none;color:var(--dark);font-size:13px;border:1px solid var(--main);border-radius:14px;padding:6px 12px;cursor:pointer}
+.wk,.grid{display:grid;grid-template-columns:repeat(7,1fr);padding:0 8px}
+.wk div{text-align:center;font-size:12px;color:var(--sub);padding:4px 0}
+.wk div:first-child,.d.sun{color:var(--p)}.wk div:nth-child(7),.d.sat{color:var(--c)}
+.d{font:inherit;color:var(--ink);aspect-ratio:1/1.15;margin:2px;border-radius:12px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:5px 0 0;font-size:15px;cursor:pointer;position:relative}
+.d.sun{color:var(--p)}.d.sat{color:var(--c)}
+.d.empty{background:none;border:0;cursor:default}
+.d.today{border:2px solid var(--main);font-weight:700}
+.d .kc{font-size:10px;color:var(--sub);margin-top:1px}
+.d .dot{width:6px;height:6px;border-radius:50%;background:var(--main);position:absolute;bottom:4px}
+.mon{padding:12px 16px 4px;display:flex;font-size:12px;color:var(--sub);justify-content:center}
+.bk{display:flex;gap:10px;justify-content:center;padding:6px 16px 20px}
+.bk button{background:none;border:1px solid var(--line);color:var(--sub);border-radius:10px;font-size:12px;padding:8px 12px}
+#ov{position:fixed;inset:0;background:#0006;display:none;z-index:5}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;background:var(--bg);border-radius:22px 22px 0 0;padding:16px 16px calc(24px + env(safe-area-inset-bottom));z-index:6;transform:translateY(100%);transition:transform .25s;visibility:hidden}
+body.open #ov{display:block}body.open #sheet{transform:none;visibility:visible}
+@media(prefers-reduced-motion:reduce){#sheet{transition:none}}
+.sh-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.sh-h h2{margin:0;font-size:18px}.sh-h button{background:var(--line);color:var(--ink);border:0;border-radius:50%;width:44px;height:44px;font-size:18px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
+.box h3{margin:0 0 8px;font-size:14px;color:var(--sub)}
+.tot{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.tot div{border-radius:10px;padding:6px 2px;background:var(--bg);font-size:12px;color:var(--sub)}
+.tot b{display:block;font-size:18px;color:var(--ink)}
+.in{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.in label{font-size:12px;color:var(--sub);display:block}
+input[type=number],input[type=text],textarea{width:100%;font-size:16px;padding:9px 6px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-family:inherit}
+.btn{width:100%;margin-top:10px;background:var(--btn);color:#fff;border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:700}
+.btn:active{filter:brightness(.9)}
+.meal{display:flex;align-items:center;gap:6px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}
+.meal:first-child{border-top:0}
+.meal span{flex:1;overflow-wrap:anywhere}.meal small{color:var(--sub)}
+.meal button{border:0;background:none;color:var(--sub);font-size:20px;min-width:44px;min-height:44px}
+textarea{min-height:150px;line-height:1.5;resize:vertical}
+.hint{font-size:12px;color:var(--sub);margin-top:6px}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));background:#3a3028;color:#fff;border-radius:12px;padding:12px 16px;display:none;align-items:center;justify-content:space-between;z-index:9;font-size:14px}
+#toast.show{display:flex}
+#toast button{background:none;border:0;color:#ffb899;font-weight:700;font-size:14px;padding:4px 8px}
+</style>
+</head>
+<body>
+<header><button id="prev" aria-label="前の月">‹</button><h1 id="title"></h1><button id="next" aria-label="次の月">›</button></header>
+<div class="sub-row"><button class="today-btn" id="todayBtn">今日へ</button></div>
+<div class="wk"><div>日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div>土</div></div>
+<div class="grid" id="grid"></div>
+<div class="mon" id="monsum"></div>
+<div class="bk"><button id="exp">バックアップ書き出し</button><button id="imp">バックアップ読み込み</button><input type="file" id="file" accept="application/json,.json" hidden></div>
+<div id="ov"></div>
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle" inert>
+ <div class="sh-h"><h2 id="shTitle"></h2><button id="close" aria-label="閉じる">✕</button></div>
+ <div class="box"><h3>この日の合計</h3><div class="tot" id="tot"></div></div>
+ <div class="box"><h3>食事を追加</h3>
+  <div class="in">
+   <div><label for="iP">P(g)</label><input type="number" inputmode="decimal" id="iP" min="0" max="99999" step="any"></div>
+   <div><label for="iF">F(g)</label><input type="number" inputmode="decimal" id="iF" min="0" max="99999" step="any"></div>
+   <div><label for="iC">C(g)</label><input type="number" inputmode="decimal" id="iC" min="0" max="99999" step="any"></div>
+   <div><label for="iK">kcal</label><input type="number" inputmode="decimal" id="iK" min="0" max="99999" step="any"></div>
+  </div>
+  <input type="text" id="iN" placeholder="食事名（任意）" maxlength="40" aria-label="食事名" style="margin-top:8px">
+  <div class="hint">kcalを空にするとP×4+F×9+C×4で自動計算します</div>
+  <button class="btn" id="add">＋ 追加して合計に加算</button>
+ </div>
+ <div class="box"><h3>食事の履歴</h3><div id="meals"></div></div>
+ <div class="box"><h3>メモ</h3><textarea id="memo" maxlength="10000" aria-label="メモ" placeholder="自由に書き込めます"></textarea></div>
+</div>
+<div id="toast" role="status"><span id="toastMsg"></span><button id="undo">元に戻す</button></div>
+<script>
+const KEY='calendar-diary-v1';
+const $=id=>document.getElementById(id);
+const r1=n=>Math.round(n*10)/10;
+const pad=n=>String(n).padStart(2,'0');
+const ks=(y,m,d)=>y+'-'+pad(m+1)+'-'+pad(d);
+const n0=v=>{const n=Number(v);return Number.isFinite(n)&&n>=0&&n<=99999?r1(n):0};
+function norm(raw){
+  const out={};
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))return out;
+  for(const k of Object.keys(raw)){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(k))continue;
+    const e=raw[k];if(!e||typeof e!=='object')continue;
+    const meals=(Array.isArray(e.meals)?e.meals:[]).filter(m=>m&&typeof m==='object')
+      .map(m=>({p:n0(m.p),f:n0(m.f),c:n0(m.c),k:n0(m.k),n:String(m.n==null?'':m.n).slice(0,40)}));
+    const memo=typeof e.memo==='string'?stripAuto(e.memo.slice(0,10000)):'';
+    if(meals.length||memo.trim())out[k]={meals,memo};
+  }
+  return out;
+}
+let data={},broken=false;
+function load(){
+  let raw=null;
+  try{raw=localStorage.getItem(KEY)}catch(e){}
+  if(!raw){data={};return}
+  try{data=norm(JSON.parse(raw))}
+  catch(e){
+    data={};broken=true;
+    try{localStorage.setItem(KEY+'-broken-'+Date.now(),raw)}catch(_){}
+  }
+}
+load();
+let failed=false,timer=null;
+function save(){
+  clearTimeout(timer);timer=null;
+  try{localStorage.setItem(KEY,JSON.stringify(data));failed=false}
+  catch(e){if(!failed){failed=true;alert('保存に失敗しました。端末の空き容量を確認し、バックアップを書き出してください。')}}
+}
+const saveSoon=()=>{clearTimeout(timer);timer=setTimeout(save,400)};
+const flush=()=>{if(timer)save()};
+addEventListener('pagehide',flush);
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)flush();
+  else{const t=new Date();if(t.getDate()!==lastDay){lastDay=t.getDate();cur=new Date(t.getFullYear(),t.getMonth(),1)}render()}
+});
+addEventListener('storage',ev=>{if(ev.key===KEY&&!document.body.classList.contains('open')){load();render()}});
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+
+let cur=new Date();let lastDay=cur.getDate();cur=new Date(cur.getFullYear(),cur.getMonth(),1);
+let sel=null,lastBtn=null;
+const entry=k=>data[k]||(data[k]={meals:[],memo:''});
+const sum=e=>e.meals.reduce((a,m)=>({p:a.p+m.p,f:a.f+m.f,c:a.c+m.c,k:a.k+m.k}),{p:0,f:0,c:0,k:0});
+// 旧バージョンがメモ先頭に入れていた自動合計行を取り除く
+function stripAuto(memo){const l=memo.split('\n');if(/^【合計】P[\d.]+g F[\d.]+g C[\d.]+g \/ \d+kcal$/.test(l[0]))l.shift();return l.join('\n')}
+const esc=s=>(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function render(){
+  const y=cur.getFullYear(),m=cur.getMonth();
+  $('title').textContent=y+'年'+(m+1)+'月';
+  const first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();
+  const t=new Date(),tk=ks(t.getFullYear(),t.getMonth(),t.getDate());
+  let h='';for(let i=0;i<first;i++)h+='<div class="d empty" aria-hidden="true"></div>';
+  let md=0;
+  for(let d=1;d<=days;d++){
+    const k=ks(y,m,d),e=data[k],dow=(first+d-1)%7;
+    const has=e&&(e.meals.length||e.memo.trim());
+    if(has)md++;
+    h+='<button type="button" class="d'+(k===tk?' today':'')+(dow==0?' sun':'')+(dow==6?' sat':'')+'" data-k="'+k+'" aria-label="'+(m+1)+'月'+d+'日'+(has?'、記録あり':'')+'">'+d+(has?'<span class="dot"></span>':'')+'</button>';
+  }
+  $('grid').innerHTML=h;
+  $('monsum').textContent=md?'今月の記録 '+md+'日':'日付をタップして記録しましょう';
+}
+function openDay(k,btn){
+  sel=k;lastBtn=k;const a=k.split('-').map(Number);
+  const w='日月火水木金土'[new Date(a[0],a[1]-1,a[2]).getDay()];
+  $('shTitle').textContent=a[1]+'月'+a[2]+'日（'+w+'）';
+  ['iP','iF','iC','iK','iN'].forEach(i=>$(i).value='');
+  refresh();
+  document.body.classList.add('open');$('sheet').inert=false;
+  $('close').focus({preventScroll:true});
+}
+function refresh(){
+  const e=data[sel]||{meals:[],memo:''};const s=sum(e);
+  $('tot').innerHTML=[['P',r1(s.p)+'g'],['F',r1(s.f)+'g'],['C',r1(s.c)+'g'],['kcal',Math.round(s.k)]].map(x=>'<div>'+x[0]+'<b>'+x[1]+'</b></div>').join('');
+  $('meals').innerHTML=e.meals.length?e.meals.map((m,i)=>'<div class="meal"><span>'+(esc(m.n)||'食事'+(i+1))+'<br><small>P'+r1(m.p)+' F'+r1(m.f)+' C'+r1(m.c)+' / '+Math.round(m.k)+'kcal</small></span><button type="button" data-i="'+i+'" aria-label="'+(esc(m.n)||'食事'+(i+1))+'を削除">🗑</button></div>').join(''):'<div class="hint">まだ記録がありません</div>';
+  $('memo').value=e.memo;
+}
+function readNum(id){
+  const v=$(id).value.trim();
+  if(v==='')return {blank:true,n:0};
+  const n=parseFloat(v);
+  if(!Number.isFinite(n)||n<0||n>99999)return {bad:true};
+  return {n:r1(n)};
+}
+function addMeal(){
+  const P=readNum('iP'),F=readNum('iF'),C=readNum('iC'),K=readNum('iK');
+  if(P.bad||F.bad||C.bad||K.bad){alert('0〜99999の数値を入力してください');return}
+  const p=P.n,f=F.n,c=C.n;
+  const k=K.blank?r1(p*4+f*9+c*4):K.n;
+  if(!p&&!f&&!c&&!k){alert('数値を入力してください');return}
+  const e=entry(sel);
+  e.memo=$('memo').value;
+  e.meals.push({p:p,f:f,c:c,k:k,n:$('iN').value.trim().slice(0,40)});
+  save();
+  ['iP','iF','iC','iK','iN'].forEach(i=>$(i).value='');
+  refresh();render();$('iP').focus({preventScroll:true});
+}
+$('add').onclick=addMeal;
+$('sheet').addEventListener('keydown',ev=>{
+  if(ev.key==='Escape'){closeSheet();return}
+  if(ev.key==='Enter'&&ev.target.matches('.in input,#iN')){ev.preventDefault();addMeal()}
+});
+let undoData=null,toastT=null;
+function toast(msg,undo){
+  $('toastMsg').textContent=msg;$('undo').style.display=undo?'':'none';
+  $('toast').classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>{$('toast').classList.remove('show');undoData=null},5000);
+}
+$('meals').onclick=ev=>{
+  const b=ev.target.closest('button[data-i]');if(!b)return;
+  const e=entry(sel);e.memo=$('memo').value;
+  const i=+b.dataset.i;const removed=e.meals.splice(i,1)[0];
+  undoData={k:sel,i:i,m:removed};
+  save();refresh();render();toast('食事を削除しました',true);
+};
+$('undo').onclick=()=>{
+  if(!undoData)return;
+  const e=entry(undoData.k);e.meals.splice(undoData.i,0,undoData.m);
+  if(sel===undoData.k)e.memo=$('memo').value;
+  save();if(sel===undoData.k)refresh();render();
+  undoData=null;$('toast').classList.remove('show');
+};
+$('memo').oninput=()=>{entry(sel).memo=$('memo').value;saveSoon()};
+function closeSheet(){
+  if(!document.body.classList.contains('open'))return;
+  flush();
+  document.body.classList.remove('open');$('sheet').inert=true;
+  if(sel&&data[sel]&&!data[sel].meals.length&&!data[sel].memo.trim()){delete data[sel];save()}
+  const k=sel;sel=null;render();
+  const b=document.querySelector('.d[data-k="'+k+'"]');if(b)b.focus({preventScroll:true});
+}
+$('close').onclick=closeSheet;$('ov').onclick=closeSheet;
+$('grid').onclick=ev=>{const d=ev.target.closest('.d[data-k]');if(d)openDay(d.dataset.k)};
+$('prev').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()-1,1);render()};
+$('next').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);render()};
+$('todayBtn').onclick=()=>{const t=new Date();cur=new Date(t.getFullYear(),t.getMonth(),1);render()};
+$('exp').onclick=()=>{
+  const t=new Date();
+  const blob=new Blob([JSON.stringify({app:'calendar-diary',version:1,data:data},null,1)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='diary-backup-'+ks(t.getFullYear(),t.getMonth(),t.getDate())+'.json';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=()=>{
+  const f=$('file').files[0];$('file').value='';if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{
+    try{
+      const j=JSON.parse(rd.result);
+      const nd=norm(j&&j.app==='calendar-diary'?j.data:null);
+      const n=Object.keys(nd).length;
+      if(!n){alert('読み込めるデータがありませんでした');return}
+      if(!confirm(n+'日分のデータを読み込みます。同じ日付の記録は上書きされます。よろしいですか？'))return;
+      Object.assign(data,nd);save();render();toast(n+'日分を読み込みました',false);
+    }catch(e){alert('ファイルを読み込めませんでした')}
+  };
+  rd.readAsText(f);
+};
+render();
+if(broken)setTimeout(()=>alert('保存データが壊れていたため、空の状態で開始しました。元のデータは端末内に退避してあります。'),100);
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
